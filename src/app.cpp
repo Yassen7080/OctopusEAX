@@ -2535,6 +2535,7 @@ static void dockRun(HWND h, int kind, double ms) {
     winFx.ms = ms * std::max(0.35, std::fabs(dock.fadeTo - dock.fadeFrom));
     dockDraw(0.0);
     ShowWindow(dock.ghost, SW_SHOWNOACTIVATE);
+    SetWindowDisplayAffinity(dock.ghost, 0x00000011);
     if (kind == FX_DOCK) SetLayeredWindowAttributes(h, 0, 0, LWA_ALPHA);
     composeWait();
     SetTimer(h, FX_TIMER, 8, nullptr);
@@ -3306,6 +3307,7 @@ static void dropPlace(bool step = true) {
     if (!d.shown) {
         d.shown = true;
         SetWindowPos(d.ghost, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW);
+        SetWindowDisplayAffinity(d.ghost, 0x00000011);
     }
 }
 
@@ -3405,6 +3407,7 @@ static void dropRollUp(HWND list, HWND box) {
     r.start = fxNow();
     rollPaint(r.ghost, r.img, r.at, r.dir, from, rollAlpha(from));
     SetWindowPos(r.ghost, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW);
+    SetWindowDisplayAffinity(r.ghost, 0x00000011);
     rollGhosts.push_back(r);
     if (!rollTimer) rollTimer = SetTimer(nullptr, 0, 10, rollTick);
 }
@@ -11684,6 +11687,7 @@ static bool zoomCover(HWND h) {
     HWND above = GetWindow(h, GW_HWNDPREV);
     if (above == zoomGlide.ghost) above = GetWindow(above, GW_HWNDPREV);
     SetWindowPos(zoomGlide.ghost, above ? above : HWND_TOP, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW);
+    SetWindowDisplayAffinity(zoomGlide.ghost, 0x00000011);
     winFx.resizing = true;
     SetLayeredWindowAttributes(h, 0, 0, LWA_ALPHA);
     composeWait();
@@ -12318,6 +12322,7 @@ static void ghostRun(HWND owner, const RECT& at, DockImage& img, double ms, int 
     HWND above = owner ? GetWindow(owner, GW_HWNDPREV) : HWND_TOPMOST;
     if (above == ghost) above = GetWindow(ghost, GW_HWNDPREV);
     SetWindowPos(ghost, above ? above : HWND_TOP, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW);
+    SetWindowDisplayAffinity(ghost, 0x00000011);
     GhostFade g;
     g.ghost = ghost;
     g.img = img;
@@ -12545,6 +12550,7 @@ static void listScrolled(HWND owner, HWND list, DockImage& before, int fromTop, 
     HWND above = GetWindow(owner, GW_HWNDPREV);
     if (above == s.ghost) above = GetWindow(s.ghost, GW_HWNDPREV);
     SetWindowPos(s.ghost, above ? above : HWND_TOP, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW);
+    SetWindowDisplayAffinity(s.ghost, 0x00000011);
     s.start = fxNow();
     slideGhosts.push_back(s);
     if (!slideTimer) slideTimer = SetTimer(nullptr, 0, 10, slideTick);
@@ -12662,6 +12668,10 @@ static LRESULT CALLBACK wndProc(HWND h, UINT m, WPARAM w, LPARAM l) {
     case WM_NOTIFY: {
         NMHDR* hdr = (NMHDR*)l;
         if (hTip && hdr->hwndFrom == hTip) {
+            if (hdr->code == TTN_SHOW) {
+                SetWindowDisplayAffinity(hTip, 0x00000011);
+                return 0;
+            }
             if (hdr->code == TTN_GETDISPINFOW) {
                 NMTTDISPINFOW* di = (NMTTDISPINFOW*)l;
                 tipShown = tipText(di->hdr.idFrom, di->uFlags);
