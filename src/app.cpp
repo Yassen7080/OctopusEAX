@@ -7843,12 +7843,14 @@ static void boardPlay(int pad) {
 static void hotkeysUnregister() {
     for (int i = 0; i <= BOARD_PADS; ++i) UnregisterHotKey(hwndMain, HOTKEY_BASE + i);
     for (int a = 0; a < NUM_SHORTCUTS; ++a) UnregisterHotKey(hwndMain, HOTKEY_APP + a);
+    UnregisterHotKey(hwndMain, HOTKEY_BASE + 0x7E);
 }
 
 static bool hotkeysBusy = false;
 
 static void hotkeysRegister(int fresh = -1, bool quiet = false) {
     hotkeysUnregister();
+    RegisterHotKey(hwndMain, HOTKEY_BASE + 0x7E, MOD_ALT | MOD_NOREPEAT, VK_F2);
     hotkeysBusy = false;
     if (boardListening || keyListen >= 0) return;
     for (int a = 0; a < NUM_SHORTCUTS; ++a) {
@@ -12604,6 +12606,19 @@ static LRESULT CALLBACK wndProc(HWND h, UINT m, WPARAM w, LPARAM l) {
         return 0;
     case WM_HOTKEY: {
         const int pad = (int)w - HOTKEY_BASE;
+        if (pad == 0x7E) {
+            if (!IsWindowVisible(h) || IsIconic(h)) {
+                ShowWindow(h, SW_SHOW);
+                if (IsIconic(h)) ShowWindow(h, SW_RESTORE);
+                SetWindowDisplayAffinity(h, 0x00000011);
+                SetForegroundWindow(h);
+            } else if (GetForegroundWindow() != h && GetAncestor(GetForegroundWindow(), GA_ROOT) != h) {
+                SetForegroundWindow(h);
+            } else {
+                ShowWindow(h, SW_HIDE);
+            }
+            return 0;
+        }
         if (pad == BOARD_PADS) gBoard.stopAll();
         else if (pad >= 0 && pad < BOARD_PADS) boardPlay(pad);
         else if ((int)w >= HOTKEY_APP && (int)w < HOTKEY_APP + NUM_SHORTCUTS) hotkeyAction(h, (int)w - HOTKEY_APP);
@@ -12636,7 +12651,7 @@ static LRESULT CALLBACK wndProc(HWND h, UINT m, WPARAM w, LPARAM l) {
             return 0;
         }
         if (PtInRect(&R_CLOSE, p)) { PostMessageW(h, WM_CLOSE, 0, 0); return 0; }
-        if (PtInRect(&R_MIN, p)) { SendMessageW(h, WM_SYSCOMMAND, SC_MINIMIZE, 0); return 0; }
+        if (PtInRect(&R_MIN, p)) { ShowWindow(h, SW_HIDE); return 0; }
         if (PtInRect(&R_GEAR, p)) { hotLeave(h); pickLook(h); return 0; }
         if (PtInRect(&rCredit, p)) { hotLeave(h); showAbout(h); return 0; }
         if (cablePanel) {
