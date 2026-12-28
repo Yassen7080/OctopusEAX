@@ -5496,15 +5496,13 @@ static void settingsLoad() {
     uiPlace = get(L"UiPlace", 0, 1, 1) != 0;
     uiHints = get(L"UiHints", 0, 1, 1) != 0;
     for (int a = 0; a < NUM_SHORTCUTS; ++a) {
-        const DWORD k = (DWORD)get(SHORTCUTS[a].reg, 0, 0x7FFFFFFF, 0);
-        shortcutKey[a] = keyUsable(k) ? k : 0;
-    for (int a = 0; a < NUM_SHORTCUTS; ++a) {
-        const DWORD def = (a == ACT_TOGGLE) ? chordOf(MOD_ALT, VK_F6) : 0;
+        const DWORD def = (a == ACT_TOGGLE) ? chordOf(MOD_ALT, VK_F2) : 0;
         const DWORD k = (DWORD)get(SHORTCUTS[a].reg, 0, 0x7FFFFFFF, (int)def);
         shortcutKey[a] = keyUsable(k) ? k : 0;
         for (int b = 0; b < a; ++b)
             if (shortcutKey[a] && shortcutKey[b] == shortcutKey[a]) shortcutKey[a] = 0;
     }
+
     {
         wchar_t dir[MAX_PATH] = L"";
         DWORD sz = sizeof(dir) - sizeof(wchar_t), type = 0;
