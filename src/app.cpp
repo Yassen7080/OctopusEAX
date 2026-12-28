@@ -13629,7 +13629,7 @@ int WINAPI WinMain(_In_ HINSTANCE hi, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int n
     int sy = wa.top + (wa.bottom - wa.top - sc(WIN_H)) / 2;
     if (sx < wa.left) sx = wa.left;
     if (sy < wa.top) sy = wa.top;
-    HWND hwnd = CreateWindowExW(WS_EX_APPWINDOW | WS_EX_LAYERED, L"OctopusEAXWnd", L"OctopusEAX",
+    HWND hwnd = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_LAYERED, L"OctopusEAXWnd", L"OctopusEAX",
                                 WS_POPUP | WS_CLIPCHILDREN, sx, sy, sc(WIN_W), sc(WIN_H),
                                 nullptr, nullptr, hi, nullptr);
     hwndMain = hwnd;
