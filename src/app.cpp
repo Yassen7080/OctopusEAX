@@ -1716,6 +1716,7 @@ static void hoverFade(HWND h);
 
 template <LRESULT (CALLBACK *Proc)(HWND, UINT, WPARAM, LPARAM)>
 static LRESULT CALLBACK scaledProc(HWND h, UINT m, WPARAM w, LPARAM l) {
+    if (m == WM_NCCREATE) SetWindowDisplayAffinity(h, 0x00000011);
     if (m == WM_NCDESTROY) fadeForget(h);
     const double outer = fadeBegin(h, m, w, l);
     const bool watch = hoverWatch(h, m, w);
@@ -3442,6 +3443,7 @@ static void dressList(HWND combo) {
     COMBOBOXINFO ci{};
     ci.cbSize = sizeof(ci);
     if (!GetComboBoxInfo(combo, &ci) || !ci.hwndList) return;
+    SetWindowDisplayAffinity(ci.hwndList, 0x00000011);
     SetWindowTheme(ci.hwndList, L"", L"");
     SetWindowLongPtrW(ci.hwndList, GWL_EXSTYLE, GetWindowLongPtrW(ci.hwndList, GWL_EXSTYLE) | WS_EX_LAYERED);
     SetLayeredWindowAttributes(ci.hwndList, 0, 255, LWA_ALPHA);
@@ -6180,7 +6182,7 @@ static std::wstring askSetupName(HWND owner, const std::wstring& initial) {
 }
 
 static float colH = 0.1f, colS = 0.83f, colV = 0.94f;
-static int colPickResult = 0;
+static int colPickResult = -1;
 static bool colDragSv = false, colDragHue = false;
 static bool hotColOk = false, hotColCancel = false, hotColClose = false;
 static const int CP_W = 388, CP_H = 262;
@@ -6358,7 +6360,7 @@ static bool pickColour(HWND owner, COLORREF& c) {
     HWND h = CreateWindowExW(WS_EX_TOOLWINDOW, L"OctopusColor", L"Color", WS_POPUP,
                              (o.left + o.right - sc(W)) / 2, (o.top + o.bottom - sc(H)) / 2, sc(W), sc(H),
                              owner, nullptr, nullptr, nullptr);
-    if (!h) return false;
+    if (!h) { colPickResult = -1; return false; }
     EnableWindow(owner, FALSE);
     boxShow(h);
     SetForegroundWindow(h);
@@ -6372,7 +6374,9 @@ static bool pickColour(HWND owner, COLORREF& c) {
     EnableWindow(owner, TRUE);
     boxClose(h);
     SetForegroundWindow(owner);
-    if (colPickResult != 1) return false;
+    const bool picked = (colPickResult == 1);
+    colPickResult = -1;
+    if (!picked) return false;
     c = hsvRgb(colH, colS, colV);
     return true;
 }
@@ -7424,7 +7428,7 @@ static void openToneBox(HWND owner) {
     SetForegroundWindow(hTone);
 }
 
-static int aboutResult = 0, aboutHot = 0;
+static int aboutResult = -1, aboutHot = 0;
 static bool aboutMouse = false;
 static RECT aboutLink = {0, 0, 0, 0};
 static const wchar_t* ABOLHB_SITE = L"https://abolhb.com";
@@ -7535,7 +7539,7 @@ static void showAbout(HWND owner) {
     HWND h = CreateWindowExW(WS_EX_TOOLWINDOW, L"OctopusAbout", L"OctopusEAX", WS_POPUP,
                              (o.left + o.right - sc(W)) / 2, (o.top + o.bottom - sc(H)) / 2, sc(W), sc(H),
                              owner, nullptr, nullptr, nullptr);
-    if (!h) return;
+    if (!h) { aboutResult = -1; return; }
     EnableWindow(owner, FALSE);
     boxShow(h);
     SetForegroundWindow(h);
@@ -7545,6 +7549,7 @@ static void showAbout(HWND owner) {
     }
     EnableWindow(owner, TRUE);
     boxClose(h);
+    aboutResult = -1;
     SetForegroundWindow(owner);
 }
 
@@ -7839,6 +7844,20 @@ static void boardPlay(int pad) {
         boardDecode({pad});
     }
 }
+
+static int reopenPopup = 0; // 1 = Settings, 2 = Soundboard, 3 = Tone
+
+static void closeOpenPopups() {
+    reopenPopup = 0;
+    if (hLook) { reopenPopup = 1; lookResult = 1; }
+    else if (hBoard && IsWindow(hBoard)) { reopenPopup = 2; boxClose(hBoard); }
+    else if (hTone && IsWindow(hTone)) { reopenPopup = 3; boxClose(hTone); }
+    if (trim.wnd) trim.result = 2;
+    if (hPromptEdit) promptResult = 2;
+    if (colPickResult == 0) colPickResult = 2;
+    if (aboutResult == 0) aboutResult = 1;
+}
+
 
 static void hotkeysUnregister() {
     for (int i = 0; i <= BOARD_PADS; ++i) UnregisterHotKey(hwndMain, HOTKEY_BASE + i);
@@ -11350,6 +11369,7 @@ static void tipsCreate(HWND owner) {
     hTip = CreateWindowExW(WS_EX_TOPMOST, TOOLTIPS_CLASSW, nullptr, WS_POPUP | TTS_ALWAYSTIP | TTS_NOPREFIX,
                            CW_USEDEFAULT, CW_USEDEFAULT, CW_USEDEFAULT, CW_USEDEFAULT, owner, nullptr, nullptr, nullptr);
     if (!hTip) return;
+    SetWindowDisplayAffinity(hTip, 0x00000011);
     noTheme(hTip);
     SendMessageW(hTip, TTM_SETDELAYTIME, TTDT_INITIAL, 450);
     SendMessageW(hTip, TTM_SETDELAYTIME, TTDT_AUTOPOP, 12000);
@@ -12607,14 +12627,26 @@ static LRESULT CALLBACK wndProc(HWND h, UINT m, WPARAM w, LPARAM l) {
     case WM_HOTKEY: {
         const int pad = (int)w - HOTKEY_BASE;
         if (pad == 0x7E) {
+            const bool hasPopup = (hLook && IsWindowVisible(hLook)) ||
+                                  (hBoard && IsWindowVisible(hBoard)) ||
+                                  (hTone && IsWindowVisible(hTone)) ||
+                                  (trim.wnd && IsWindowVisible(trim.wnd)) ||
+                                  (hPromptEdit && IsWindowVisible(GetParent(hPromptEdit))) ||
+                                  colPickResult == 0 || aboutResult == 0;
             if (!IsWindowVisible(h) || IsIconic(h)) {
                 ShowWindow(h, SW_SHOW);
                 if (IsIconic(h)) ShowWindow(h, SW_RESTORE);
                 SetWindowDisplayAffinity(h, 0x00000011);
                 SetForegroundWindow(h);
-            } else if (GetForegroundWindow() != h && GetAncestor(GetForegroundWindow(), GA_ROOT) != h) {
+                const int pop = reopenPopup;
+                reopenPopup = 0;
+                if (pop == 1) pickLook(h);
+                else if (pop == 2) openBoard(h);
+                else if (pop == 3) openToneBox(h);
+            } else if (!hasPopup && GetForegroundWindow() != h && GetAncestor(GetForegroundWindow(), GA_ROOT) != h) {
                 SetForegroundWindow(h);
             } else {
+                closeOpenPopups();
                 ShowWindow(h, SW_HIDE);
             }
             return 0;
