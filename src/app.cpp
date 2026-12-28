@@ -2306,6 +2306,7 @@ static std::wstring dataDir();
 static void centredText(HDC dc, const RECT& r, const wchar_t* s, COLORREF c, HFONT f);
 static void toneSettle();
 static void openToneBox(HWND owner);
+static void openBoard(HWND owner);
 static HWND hTone = nullptr;
 static void showAbout(HWND owner);
 
@@ -7845,20 +7846,6 @@ static void boardPlay(int pad) {
     }
 }
 
-static int reopenPopup = 0; // 1 = Settings, 2 = Soundboard, 3 = Tone
-
-static void closeOpenPopups() {
-    reopenPopup = 0;
-    if (hLook) { reopenPopup = 1; lookResult = 1; }
-    else if (hBoard && IsWindow(hBoard)) { reopenPopup = 2; boxClose(hBoard); }
-    else if (hTone && IsWindow(hTone)) { reopenPopup = 3; boxClose(hTone); }
-    if (trim.wnd) trim.result = 2;
-    if (hPromptEdit) promptResult = 2;
-    if (colPickResult == 0) colPickResult = 2;
-    if (aboutResult == 0) aboutResult = 1;
-}
-
-
 static void hotkeysUnregister() {
     for (int i = 0; i <= BOARD_PADS; ++i) UnregisterHotKey(hwndMain, HOTKEY_BASE + i);
     for (int a = 0; a < NUM_SHORTCUTS; ++a) UnregisterHotKey(hwndMain, HOTKEY_APP + a);
@@ -12539,6 +12526,19 @@ static void ghostClear() {
     if (rollTimer) KillTimer(nullptr, rollTimer);
     rollTimer = 0;
     dropStop();
+}
+
+static int reopenPopup = 0; // 1 = Settings, 2 = Soundboard, 3 = Tone
+
+static void closeOpenPopups() {
+    reopenPopup = 0;
+    if (hLook) { reopenPopup = 1; lookResult = 1; }
+    else if (hBoard && IsWindow(hBoard)) { reopenPopup = 2; boxClose(hBoard); }
+    else if (hTone && IsWindow(hTone)) { reopenPopup = 3; boxClose(hTone); }
+    if (trim.wnd) trim.result = 2;
+    if (hPromptEdit) promptResult = 2;
+    if (colPickResult == 0) colPickResult = 2;
+    if (aboutResult == 0) aboutResult = 1;
 }
 
 static LRESULT CALLBACK wndProc(HWND h, UINT m, WPARAM w, LPARAM l) {
