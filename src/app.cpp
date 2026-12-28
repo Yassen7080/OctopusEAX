@@ -4803,7 +4803,7 @@ static std::wstring keyName(UINT mods, UINT vk);
 static bool plainKey(UINT vk);
 
 static constexpr DWORD chordOf(UINT mods, UINT vk) { return (DWORD)((mods << 16) | vk); }
-enum { ACT_LAST, ACT_RECORD, ACT_SEND, ACT_EFFECTS, ACT_MASK, ACT_ECHO, ACT_ISOLATE, ACT_HEAR, ACT_SETUP_NEXT, ACT_SETUP_PREV, NUM_SHORTCUTS };
+enum { ACT_LAST, ACT_RECORD, ACT_SEND, ACT_EFFECTS, ACT_MASK, ACT_ECHO, ACT_ISOLATE, ACT_HEAR, ACT_SETUP_NEXT, ACT_SETUP_PREV, ACT_TOGGLE, NUM_SHORTCUTS };
 struct Shortcut {
     const wchar_t* reg;
     const wchar_t* name;
@@ -4820,6 +4820,7 @@ static const Shortcut SHORTCUTS[NUM_SHORTCUTS] = {
     {L"HotHear", L"Hear myself", L"Hear myself on or off"},
     {L"HotNextSetup", L"Next setup", L"Switch to the next saved setup"},
     {L"HotPrevSetup", L"Previous setup", L"Switch to the previous saved setup"},
+    {L"HotToggle", L"Show / hide", L"Show, focus, or hide the app"},
 };
 static DWORD shortcutKey[NUM_SHORTCUTS];
 static int keyListen = -1, hotKeyRow = -1;
@@ -5496,6 +5497,10 @@ static void settingsLoad() {
     uiHints = get(L"UiHints", 0, 1, 1) != 0;
     for (int a = 0; a < NUM_SHORTCUTS; ++a) {
         const DWORD k = (DWORD)get(SHORTCUTS[a].reg, 0, 0x7FFFFFFF, 0);
+        shortcutKey[a] = keyUsable(k) ? k : 0;
+    for (int a = 0; a < NUM_SHORTCUTS; ++a) {
+        const DWORD def = (a == ACT_TOGGLE) ? chordOf(MOD_ALT, VK_F6) : 0;
+        const DWORD k = (DWORD)get(SHORTCUTS[a].reg, 0, 0x7FFFFFFF, (int)def);
         shortcutKey[a] = keyUsable(k) ? k : 0;
         for (int b = 0; b < a; ++b)
             if (shortcutKey[a] && shortcutKey[b] == shortcutKey[a]) shortcutKey[a] = 0;
@@ -6384,19 +6389,19 @@ static bool pickColour(HWND owner, COLORREF& c) {
 
 static int lookResult = 0, lookDrag = -1, hotLookBtn = -1, hotSwatch = -1, hotChip = -1;
 static HWND hLook = nullptr;
-static const int LK_W = 560, LK_H = 672;
+static const int LK_W = 560, LK_H = 694;
 static int lookTab = 0;
 static ULONGLONG lookTickAt = 0;
 static const UINT LOOK_TICK_TIMER = 7;
 static const RECT R_LK_CLOSE  = {LK_W - 34, 5, LK_W - 8, 29};
 static const RECT R_LK_TAB_LOOK = {12, 46, LK_W / 2 - 3, 72}, R_LK_TAB_BEH = {LK_W / 2 + 3, 46, LK_W - 12, 72};
 static const RECT LK_PANELS[4] = {{12, 82, LK_W - 12, 196}, {12, 206, LK_W - 12, 298}, {12, 308, LK_W - 12, 512}, {12, 522, LK_W - 12, 624}};
-static const RECT LK_BEH_PANELS[2] = {{12, 82, LK_W - 12, 300}, {12, 310, LK_W - 12, 624}};
+static const RECT LK_BEH_PANELS[2] = {{12, 82, LK_W - 12, 300}, {12, 310, LK_W - 12, 646}};
 static const RECT R_BH_ANIM = {24, 114, LK_W - 24, 130}, R_BH_TOP = {24, 160, LK_W - 24, 176};
 static const RECT R_BH_PLACE = {24, 206, LK_W - 24, 222}, R_BH_HINTS = {24, 252, LK_W - 24, 268};
 static const int KEY_ROW_Y = 344, KEY_ROW_STEP = 22;
-static const RECT R_HK_DIR = {24, 578, LK_W - 196, 602};
-static const RECT R_HK_DIR_OPEN = {LK_W - 184, 578, LK_W - 108, 602}, R_HK_DIR_PICK = {LK_W - 100, 578, LK_W - 24, 602};
+static const RECT R_HK_DIR = {24, 600, LK_W - 196, 624};
+static const RECT R_HK_DIR_OPEN = {LK_W - 184, 600, LK_W - 108, 624}, R_HK_DIR_PICK = {LK_W - 100, 600, LK_W - 24, 624};
 struct BehaviourOption {
     const RECT* r;
     bool* on;
@@ -6447,8 +6452,8 @@ static const RECT R_LK_SIZE   = {100, 588, 150, 612};
 static const RECT R_LK_SIZE_NEXT = {156, 588, 182, 612};
 static const RECT R_LK_BOLD   = {198, 588, 278, 612};
 static const RECT R_LK_NOTE   = {294, 588, LK_W - 24, 612};
-static const RECT R_LK_RESET  = {12, 634, 162, 660};
-static const RECT R_LK_OK     = {LK_W - 92, 634, LK_W - 12, 660};
+static const RECT R_LK_RESET  = {12, 656, 162, 682};
+static const RECT R_LK_OK     = {LK_W - 92, 656, LK_W - 12, 682};
 static const RECT* LK_FADERS[5] = {&R_LK_TONE, &R_LK_CLEAR, &R_LK_BLUR, &R_LK_DARK, &R_LK_ALPHA};
 static const wchar_t* LK_FADER_NAMES[5] = {L"Background brightness", L"See-through panels", L"Blur", L"Darken", L"Window opacity"};
 
@@ -7849,14 +7854,12 @@ static void boardPlay(int pad) {
 static void hotkeysUnregister() {
     for (int i = 0; i <= BOARD_PADS; ++i) UnregisterHotKey(hwndMain, HOTKEY_BASE + i);
     for (int a = 0; a < NUM_SHORTCUTS; ++a) UnregisterHotKey(hwndMain, HOTKEY_APP + a);
-    UnregisterHotKey(hwndMain, HOTKEY_BASE + 0x7E);
 }
 
 static bool hotkeysBusy = false;
 
 static void hotkeysRegister(int fresh = -1, bool quiet = false) {
     hotkeysUnregister();
-    RegisterHotKey(hwndMain, HOTKEY_BASE + 0x7E, MOD_ALT | MOD_NOREPEAT, VK_F2);
     hotkeysBusy = false;
     if (boardListening || keyListen >= 0) return;
     for (int a = 0; a < NUM_SHORTCUTS; ++a) {
@@ -11873,6 +11876,19 @@ static bool setupStep(int d) {
     return true;
 }
 
+static int reopenPopup = 0; // 1 = Settings, 2 = Soundboard, 3 = Tone
+
+static void closeOpenPopups() {
+    reopenPopup = 0;
+    if (hLook) { reopenPopup = 1; lookResult = 1; }
+    else if (hBoard && IsWindow(hBoard)) { reopenPopup = 2; boxClose(hBoard); }
+    else if (hTone && IsWindow(hTone)) { reopenPopup = 3; boxClose(hTone); }
+    if (trim.wnd) trim.result = 2;
+    if (hPromptEdit) promptResult = 2;
+    if (colPickResult == 0) colPickResult = 2;
+    if (aboutResult == 0) aboutResult = 1;
+}
+
 static void hotkeyAction(HWND h, int act) {
     switch (act) {
     case ACT_LAST:
@@ -11915,6 +11931,31 @@ static void hotkeyAction(HWND h, int act) {
         if (setupStep(act == ACT_SETUP_NEXT ? 1 : -1)) takeSay(L"Setup " + curSetup);
         else takeSay(L"There are no saved setups yet");
         break;
+    case ACT_TOGGLE: {
+        const bool hasPopup = (hLook && IsWindowVisible(hLook)) ||
+                              (hBoard && IsWindowVisible(hBoard)) ||
+                              (hTone && IsWindowVisible(hTone)) ||
+                              (trim.wnd && IsWindowVisible(trim.wnd)) ||
+                              (hPromptEdit && IsWindowVisible(GetParent(hPromptEdit))) ||
+                              colPickResult == 0 || aboutResult == 0;
+        if (!IsWindowVisible(h) || IsIconic(h)) {
+            ShowWindow(h, SW_SHOW);
+            if (IsIconic(h)) ShowWindow(h, SW_RESTORE);
+            SetWindowDisplayAffinity(h, 0x00000011);
+            SetForegroundWindow(h);
+            const int pop = reopenPopup;
+            reopenPopup = 0;
+            if (pop == 1) pickLook(h);
+            else if (pop == 2) openBoard(h);
+            else if (pop == 3) openToneBox(h);
+        } else if (!hasPopup && GetForegroundWindow() != h && GetAncestor(GetForegroundWindow(), GA_ROOT) != h) {
+            SetForegroundWindow(h);
+        } else {
+            closeOpenPopups();
+            ShowWindow(h, SW_HIDE);
+        }
+        return;
+    }
     default:
         return;
     }
@@ -12528,18 +12569,6 @@ static void ghostClear() {
     dropStop();
 }
 
-static int reopenPopup = 0; // 1 = Settings, 2 = Soundboard, 3 = Tone
-
-static void closeOpenPopups() {
-    reopenPopup = 0;
-    if (hLook) { reopenPopup = 1; lookResult = 1; }
-    else if (hBoard && IsWindow(hBoard)) { reopenPopup = 2; boxClose(hBoard); }
-    else if (hTone && IsWindow(hTone)) { reopenPopup = 3; boxClose(hTone); }
-    if (trim.wnd) trim.result = 2;
-    if (hPromptEdit) promptResult = 2;
-    if (colPickResult == 0) colPickResult = 2;
-    if (aboutResult == 0) aboutResult = 1;
-}
 
 static LRESULT CALLBACK wndProc(HWND h, UINT m, WPARAM w, LPARAM l) {
     switch (m) {
@@ -12626,36 +12655,12 @@ static LRESULT CALLBACK wndProc(HWND h, UINT m, WPARAM w, LPARAM l) {
         return 0;
     case WM_HOTKEY: {
         const int pad = (int)w - HOTKEY_BASE;
-        if (pad == 0x7E) {
-            const bool hasPopup = (hLook && IsWindowVisible(hLook)) ||
-                                  (hBoard && IsWindowVisible(hBoard)) ||
-                                  (hTone && IsWindowVisible(hTone)) ||
-                                  (trim.wnd && IsWindowVisible(trim.wnd)) ||
-                                  (hPromptEdit && IsWindowVisible(GetParent(hPromptEdit))) ||
-                                  colPickResult == 0 || aboutResult == 0;
-            if (!IsWindowVisible(h) || IsIconic(h)) {
-                ShowWindow(h, SW_SHOW);
-                if (IsIconic(h)) ShowWindow(h, SW_RESTORE);
-                SetWindowDisplayAffinity(h, 0x00000011);
-                SetForegroundWindow(h);
-                const int pop = reopenPopup;
-                reopenPopup = 0;
-                if (pop == 1) pickLook(h);
-                else if (pop == 2) openBoard(h);
-                else if (pop == 3) openToneBox(h);
-            } else if (!hasPopup && GetForegroundWindow() != h && GetAncestor(GetForegroundWindow(), GA_ROOT) != h) {
-                SetForegroundWindow(h);
-            } else {
-                closeOpenPopups();
-                ShowWindow(h, SW_HIDE);
-            }
-            return 0;
-        }
         if (pad == BOARD_PADS) gBoard.stopAll();
         else if (pad >= 0 && pad < BOARD_PADS) boardPlay(pad);
         else if ((int)w >= HOTKEY_APP && (int)w < HOTKEY_APP + NUM_SHORTCUTS) hotkeyAction(h, (int)w - HOTKEY_APP);
         return 0;
     }
+
     case WM_NOTIFY: {
         NMHDR* hdr = (NMHDR*)l;
         if (hTip && hdr->hwndFrom == hTip) {
@@ -13630,6 +13635,7 @@ int WINAPI WinMain(_In_ HINSTANCE hi, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int n
 
     eqUserLoad();
     eqLoad();
+    shortcutKey[ACT_TOGGLE] = chordOf(MOD_ALT, VK_F2);
     settingsLoad();
     {
         const HMONITOR primary = MonitorFromPoint(POINT{0, 0}, MONITOR_DEFAULTTOPRIMARY);
