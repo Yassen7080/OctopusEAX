@@ -2356,8 +2356,10 @@ static void applyTopmost(HWND h) {
 }
 
 static void boxShow(HWND h) {
+    SetWindowDisplayAffinity(h, 0x00000011);
     if (uiAnim) AnimateWindow(h, 160, AW_BLEND);
     else ShowWindow(h, SW_SHOW);
+    SetWindowDisplayAffinity(h, 0x00000011);
 }
 
 static void boxClose(HWND h) {
@@ -2491,8 +2493,10 @@ static HWND makeGhost(HWND owner, const wchar_t* cls, WNDPROC proc, DWORD exStyl
         wc.lpszClassName = cls;
         RegisterClassW(&wc);
     }
-    return CreateWindowExW(WS_EX_LAYERED | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | exStyle,
+    HWND g = CreateWindowExW(WS_EX_LAYERED | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | exStyle,
                            cls, L"", WS_POPUP, 0, 0, 1, 1, owner, nullptr, inst, nullptr);
+    if (g) SetWindowDisplayAffinity(g, 0x00000011);
+    return g;
 }
 
 static bool dockGhost() {
@@ -2632,10 +2636,12 @@ static void fxStart(HWND h, int kind) {
 static void windowOpen(HWND h, int show) {
     if (!uiAnim || show == SW_HIDE || show == SW_MINIMIZE || show == SW_SHOWMINIMIZED || show == SW_SHOWMINNOACTIVE) {
         ShowWindow(h, show);
+        SetWindowDisplayAffinity(h, 0x00000011);
         return;
     }
     SetLayeredWindowAttributes(h, 0, 0, LWA_ALPHA);
     ShowWindow(h, show);
+    SetWindowDisplayAffinity(h, 0x00000011);
     UpdateWindow(h);
     fxStart(h, FX_OPEN);
 }
