@@ -13627,7 +13627,6 @@ int WINAPI WinMain(_In_ HINSTANCE hi, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int n
                                 WS_POPUP | WS_CLIPCHILDREN, sx, sy, sc(WIN_W), sc(WIN_H),
                                 nullptr, nullptr, hi, nullptr);
     hwndMain = hwnd;
-    SetWindowDisplayAffinity(hwnd, 0x00000011);
     oldStartupTasks(hwnd, false);
     applyWindowAlpha(hwnd);
     SetWindowPos(hwnd, nullptr, sx, sy, sc(WIN_W), sc(WIN_H), SWP_NOZORDER);
