@@ -2495,9 +2495,12 @@ static HWND makeGhost(HWND owner, const wchar_t* cls, WNDPROC proc, DWORD exStyl
         wc.lpszClassName = cls;
         RegisterClassW(&wc);
     }
-    HWND g = CreateWindowExW(WS_EX_LAYERED | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | exStyle,
-                           cls, L"", WS_POPUP, 0, 0, 1, 1, owner, nullptr, inst, nullptr);
-    if (g) SetWindowDisplayAffinity(g, 0x00000011);
+    HWND g = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | exStyle,
+                           cls, L"", WS_POPUP, 0, 0, 1, 1, owner ? owner : hwndMain, nullptr, inst, nullptr);
+    if (g) {
+        SetWindowDisplayAffinity(g, 0x00000011);
+        SetWindowLongPtrW(g, GWL_EXSTYLE, GetWindowLongPtrW(g, GWL_EXSTYLE) | WS_EX_LAYERED);
+    }
     return g;
 }
 
