@@ -251,7 +251,7 @@ static bool renameEndpoint(const std::wstring& mmid, const wchar_t* newName) {
     return writeEndpointName(key, newName);
 }
 
-static const wchar_t* ENHANCE_DISABLE_VALUE = L"{1da5d803-d492-4edd-8c23-e0c0ffee7f0e},5";
+static const wchar_t* ENHANCE_DISABLE_VALUE = L"{1da5d803-d492-4edd-8c23-e0c0ffee7f0e},";
 
 static bool writeEnhanceDisabled(const std::wstring& key) {
     HKEY hk;
@@ -5412,8 +5412,8 @@ static const RECT R_ECHO_CLIP  = {258, ECHO_Y, 398, ECHO_Y + 15};
 static const RECT R_ECHO_APP   = {406, ECHO_Y, 542, ECHO_Y + 15};
 static const RECT R_DEV_REFRESH = {514, TITLE_H + 18, 540, TITLE_H + 42};
 static const RECT R_ISOLATE = {110, TITLE_H + 80, 236, TITLE_H + 95};
-static const RECT R_STARTUP  = {110, TITLE_H + 108, 420, TITLE_H + 123};
-static const RECT R_ENHANCE_OFF = {332, TITLE_H + 104, 540, TITLE_H + 128};
+static const RECT R_STARTUP = {110, TITLE_H + 108, 300, TITLE_H + 123};
+static const RECT R_ENHANCE = {318, TITLE_H + 108, 540, TITLE_H + 123};
 static const RECT R_ISO_PREV = {252, TITLE_H + 77, 272, TITLE_H + 97};
 static const RECT R_ISO_NEXT = {336, TITLE_H + 77, 356, TITLE_H + 97};
 static const RECT R_ISOLVL   = {372, TITLE_H + 76, 502, TITLE_H + 98};
@@ -10727,7 +10727,10 @@ static void drawDevices(HDC dc) {
         label(dc, R_ISOLVL.right + 8, TITLE_H + 80, lv, on ? C_TEXT : C_DIM, fntBold);
     }
     drawCheck(dc, R_STARTUP.left, R_STARTUP.top, startupOn, ICO_POWER, L"Start with Windows");
-    iconButton(dc, R_ENHANCE_OFF, ICO_NOISE_OFF, L"Disable enhancements", isHot(R_ENHANCE_OFF));
+    std::wstring curMid;
+    { std::lock_guard<std::mutex> lk(g.devMx); curMid = g.micId; }
+    const bool enhEnabled = !curMid.empty() && !micEnhancementsDisabled(curMid);
+    drawCheck(dc, R_ENHANCE.left, R_ENHANCE.top, enhEnabled, ICO_TUNING, L"Audio enhancements");
 }
 
 static void drawRoom(HDC dc) {
@@ -11849,7 +11852,7 @@ static std::vector<const RECT*> hoverables() {
         if (view != VIEW_READY || g.cableStage.load() == STAGE_PROBLEM) v.push_back(&R_CB_BACK);
         if (view == VIEW_INSTALL) v.insert(v.end(), {&R_CB_FOLDER, &R_CB_SITE});
     } else {
-        v.insert(v.end(), {&R_BOARD, &R_TONE, &R_SETUP_PREV, &R_SETUP_NEXT, &R_SAVE, &R_SETUP_DEL, &R_DEV_REFRESH, &R_ENHANCE_OFF, &R_ISO_PREV, &R_ISO_NEXT,
+        v.insert(v.end(), {&R_BOARD, &R_TONE, &R_SETUP_PREV, &R_SETUP_NEXT, &R_SAVE, &R_SETUP_DEL, &R_DEV_REFRESH, &R_ISO_PREV, &R_ISO_NEXT,
                            &R_EQ_SAVE, &R_EQ_DROP, &R_EQ_DEF, &R_CLIP_FILE, &R_CLIP_PLAY, &R_CLIP_STOP,
                            &R_CLIP_BACK, &R_CLIP_FWD, &R_MASK_OFF, &R_GLITCH, &R_GLITCH_KEY, &R_SB_UP, &R_SB_DOWN, &R_SB_TRACK});
         v.insert(v.end(), {&R_REC_FROM_VOICE, &R_REC_FROM_HEAR, &R_REC_LAST_PREV, &R_REC_LAST, &R_REC_LAST_NEXT, &R_REC_LAST_QUIET, &R_REC_FX, &R_REC_QUIET, &R_REC_REDO, &R_REC_GO, &R_REC_LISTEN, &R_REC_UNDO, &R_REC_DROP, &R_REC_FIN_PREV, &R_REC_FIN, &R_REC_FIN_NEXT, &R_REC_CUT, &R_REC_KEEP, &R_REC_SEND,
@@ -12965,7 +12968,7 @@ static LRESULT CALLBACK wndProc(HWND h, UINT m, WPARAM w, LPARAM l) {
             InvalidateRect(h, nullptr, FALSE);
             return 0;
         }
-        if (PtInRect(&R_ENHANCE_OFF, p)) {
+                if (PtInRect(&R_ENHANCE, p)) {
             std::wstring mid;
             { std::lock_guard<std::mutex> lk(g.devMx); mid = g.micId; }
             if (mid.empty()) {
@@ -12978,11 +12981,15 @@ static LRESULT CALLBACK wndProc(HWND h, UINT m, WPARAM w, LPARAM l) {
                 } else {
                     takeSay(L"Administrator permission is needed to change mic enhancements");
                 }
-            } else if (disableMicEnhancements(mid)) {
-                g.restart = true;
-                takeSay(L"Disabled Windows audio enhancements on this microphone");
             } else {
-                takeSay(L"Could not disable audio enhancements on this microphone");
+                const bool wantDisable = !micEnhancementsDisabled(mid);
+                if (setMicEnhancementsDisabled(mid, wantDisable)) {
+                    g.restart = true;
+                    takeSay(wantDisable ? L"Audio enhancements disabled on this microphone"
+                                        : L"Audio enhancements enabled on this microphone");
+                } else {
+                    takeSay(L"Could not change audio enhancements on this microphone");
+                }
             }
             InvalidateRect(h, nullptr, FALSE);
             return 0;
