@@ -2505,7 +2505,7 @@ static HWND makeGhost(HWND owner, const wchar_t* cls, WNDPROC proc, DWORD exStyl
 }
 
 static bool dockGhost() {
-    if (!dock.ghost) dock.ghost = makeGhost(nullptr, L"OctopusDock", DefWindowProcW, WS_EX_TRANSPARENT | WS_EX_TOPMOST);
+    if (!dock.ghost) dock.ghost = makeGhost(nullptr, L"ArmouryDock", DefWindowProcW, WS_EX_TRANSPARENT | WS_EX_TOPMOST);
     return dock.ghost != nullptr;
 }
 
@@ -2801,8 +2801,8 @@ static void fitType() {
         typeEm[k] = em;
         typeLift[k] = (design.ascent - ref.ascent) / 2 + ref.ascent - got.ascent;
     }
-    titleShrink = textSize(dc, UI_TYPE[2].em, UI_TYPE[2].weight, BASE_FACE, L"OctopusEAX").width -
-                  textSize(dc, typeEm[2], typeWeight(2), uiFace.c_str(), L"OctopusEAX").width;
+    titleShrink = textSize(dc, UI_TYPE[2].em, UI_TYPE[2].weight, BASE_FACE, L"ArmouryEAX").width -
+                  textSize(dc, typeEm[2], typeWeight(2), uiFace.c_str(), L"ArmouryEAX").width;
     DeleteDC(dc);
 }
 
@@ -2887,7 +2887,7 @@ static void ghostRun(HWND owner, const RECT& at, DockImage& img, double ms, int 
 static void listScrolled(HWND owner, HWND list, DockImage& before, int fromTop, int toTop);
 static bool fadeAllowed(HWND h);
 
-static const wchar_t* const COMBO_HOT = L"OctopusComboHot";
+static const wchar_t* const COMBO_HOT = L"ArmouryComboHot";
 
 static void drawDropArrow(HDC dc, float cx, float cy, bool up, COLORREF c) {
     Gdiplus::Graphics gr(dc);
@@ -3041,7 +3041,7 @@ static void paintComboFace(HWND h, HDC hdc, int openAs = -1) {
     }
     bool hint = false;
     if (h == hMaskBox && (txt[0] == 0 || wcscmp(txt, L"X-Fi") == 0)) { wcscpy_s(txt, L"X-Fi"); hint = true; }
-    if (h == hOwnBox && txt[0] == 0) { wcscpy_s(txt, L"OctopusEAX masks"); hint = true; }
+    if (h == hOwnBox && txt[0] == 0) { wcscpy_s(txt, L"ArmouryEAX masks"); hint = true; }
     const int icon = boxIcon(h);
     if (icon != ICO_NONE) drawIcon(hdc, 15.0f, (rc.top + rc.bottom) / 2.0f, icon, hint ? C_DIM : C_GOLD, C_BACK);
     if (txt[0]) {
@@ -3348,7 +3348,7 @@ static void dropBegin(HWND list) {
         dropStop();
         return;
     }
-    d.ghost = makeGhost(nullptr, L"OctopusDock", DefWindowProcW, WS_EX_TRANSPARENT | WS_EX_TOPMOST);
+    d.ghost = makeGhost(nullptr, L"ArmouryDock", DefWindowProcW, WS_EX_TRANSPARENT | WS_EX_TOPMOST);
     if (!d.ghost) {
         dropStop();
         return;
@@ -3399,7 +3399,7 @@ static void dropRollUp(HWND list, HWND box) {
         r.img.drop();
         return;
     }
-    r.ghost = makeGhost(nullptr, L"OctopusDock", DefWindowProcW, WS_EX_TRANSPARENT | WS_EX_TOPMOST);
+    r.ghost = makeGhost(nullptr, L"ArmouryDock", DefWindowProcW, WS_EX_TRANSPARENT | WS_EX_TOPMOST);
     if (!r.ghost) {
         r.img.drop();
         return;
@@ -4643,7 +4643,7 @@ static void drawCard(HDC dc) {
         drawText(dc, s, -1, &r, DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
         SelectObject(dc, of);
     };
-    centred(artTop + ART_H + 14, L"OctopusEAX", C_GOLD, fntTitle);
+    centred(artTop + ART_H + 14, L"ArmouryEAX", C_GOLD, fntTitle);
     centred(artTop + ART_H + 40, L"Audio Effects Console", C_DIM, fntUI);
 }
 
@@ -4689,7 +4689,7 @@ static int cableView() {
 }
 
 static void restartPc(HWND owner) {
-    if (MessageBoxW(owner, L"Restart your PC now? Save anything you have open first.", L"OctopusEAX",
+    if (MessageBoxW(owner, L"Restart your PC now? Save anything you have open first.", L"ArmouryEAX",
                     MB_YESNO | MB_ICONQUESTION | MB_DEFBUTTON2) != IDYES) return;
     HANDLE tok = nullptr;
     if (OpenProcessToken(GetCurrentProcess(), TOKEN_ADJUST_PRIVILEGES | TOKEN_QUERY, &tok)) {
@@ -4718,7 +4718,7 @@ static void drawCablePanel(HDC dc, const RECT&) {
         if (clean) {
             label(dc, CARD_X, top + 40, L"In Discord, your games or any other app, pick this microphone:", C_DIM, fntUI);
             label(dc, CARD_X, top + 66, name, C_TEXT, fntBold);
-            label(dc, CARD_X, top + 100, L"Everything you hear in OctopusEAX goes out through it.", C_DIM, fntUI);
+            label(dc, CARD_X, top + 100, L"Everything you hear in ArmouryEAX goes out through it.", C_DIM, fntUI);
             drawStep(dc, top + 140, 1, L"Open the voice settings in Discord or your game.");
             drawStep(dc, top + 164, 2, L"Set the input device to the microphone above.");
             drawStep(dc, top + 188, 3, L"Talk, and they hear you with your effects.");
@@ -4745,13 +4745,13 @@ static void drawCablePanel(HDC dc, const RECT&) {
         label(dc, CARD_X, top + 58, L"the virtual mic shows up.", C_DIM, fntUI);
         drawStep(dc, top + 98, 1, L"Save anything you have open.");
         drawStep(dc, top + 122, 2, L"Press Restart now.");
-        drawStep(dc, top + 146, 3, L"Open OctopusEAX again after Windows starts.");
+        drawStep(dc, top + 146, 3, L"Open ArmouryEAX again after Windows starts.");
         primaryButton(dc, R_CB_RUN, ICO_NONE, L"Restart now", isHot(R_CB_RUN));
         iconButton(dc, R_CB_BACK, ICO_PREV, L"Later", isHot(R_CB_BACK));
         return;
     }
     label(dc, CARD_X, top, L"Install the virtual mic", C_GOLD, fntTitle);
-    label(dc, CARD_X, top + 40, L"OctopusEAX sends your voice to Discord and games through", C_DIM, fntUI);
+    label(dc, CARD_X, top + 40, L"ArmouryEAX sends your voice to Discord and games through", C_DIM, fntUI);
     label(dc, CARD_X, top + 58, L"VB-CABLE, a free virtual audio cable by VB-Audio. Press Install", C_DIM, fntUI);
     label(dc, CARD_X, top + 76, L"to download it from vb-audio.com.", C_DIM, fntUI);
     drawStep(dc, top + 116, 1, L"Press Install.");
@@ -4970,7 +4970,7 @@ static const int ID_EQBOX = 7303;
 
 static int eqFaderX(int k) { return k < eqb::EQ_BANDS ? EQ_FX0 + k * EQ_FDX : EQ_LVX; }
 
-static const wchar_t* EQ_KEY = L"Software\\OctopusEAX\\Equalizer";
+static const wchar_t* EQ_KEY = L"Software\\ArmouryEAX\\Equalizer";
 static void eqSave() {
     HKEY hk;
     if (RegCreateKeyExW(HKEY_CURRENT_USER, EQ_KEY, 0, nullptr, 0, KEY_SET_VALUE,
@@ -4990,7 +4990,7 @@ static void eqSave() {
     RegCloseKey(hk);
 }
 
-static const wchar_t* EQ_USER_KEY = L"Software\\OctopusEAX\\Equalizer\\Presets";
+static const wchar_t* EQ_USER_KEY = L"Software\\ArmouryEAX\\Equalizer\\Presets";
 struct EqUserPreset { std::wstring name; int band[eqb::EQ_BANDS]; };
 static std::vector<EqUserPreset> eqUser;
 static void eqUserLoad() {
@@ -5393,7 +5393,7 @@ static const RECT R_ISO_PREV = {252, TITLE_H + 77, 272, TITLE_H + 97};
 static const RECT R_ISO_NEXT = {336, TITLE_H + 77, 356, TITLE_H + 97};
 static const RECT R_ISOLVL   = {372, TITLE_H + 76, 502, TITLE_H + 98};
 static bool dragIso = false;
-static const wchar_t* SETTINGS_KEY = L"Software\\OctopusEAX\\Settings";
+static const wchar_t* SETTINGS_KEY = L"Software\\ArmouryEAX\\Settings";
 static int presetTop = -1;
 
 static void settingsSave() {
@@ -5656,7 +5656,7 @@ static std::wstring schtasksPath() {
 }
 
 static const wchar_t* RUN_KEY = L"Software\\Microsoft\\Windows\\CurrentVersion\\Run";
-static const wchar_t* RUN_VALUE = L"OctopusEAX";
+static const wchar_t* RUN_VALUE = L"ArmouryEAX";
 
 static bool oldStartupTaskOn(const wchar_t* task) {
     DWORD ec = 1;
@@ -5679,7 +5679,7 @@ static bool startupIsOn() {
 static void oldStartupTasks(HWND owner, bool drop) {
     std::thread([owner, drop] {
         bool found = false;
-        for (const wchar_t* task : {L"OctopusEAX", L"MasonEAX"}) {
+        for (const wchar_t* task : {L"ArmouryEAX", L"MasonEAX"}) {
             if (!oldStartupTaskOn(task)) continue;
             found = true;
             DWORD ec = 1;
@@ -5725,14 +5725,14 @@ static const RECT R_SAVE = {WIN_W - 222, 5, WIN_W - 134, 29};
 static ULONGLONG savedAt = 0;
 static int faderValue(const RECT& r, int x, int maxValue);
 
-static std::wstring iniPath() { return exeFolder() + L"\\OctopusEAX.ini"; }
+static std::wstring iniPath() { return exeFolder() + L"\\ArmouryEAX.ini"; }
 static bool settingsFileSave(const std::wstring& path) {
     const std::wstring temp = path + L".part";
     FILE* f = _wfopen(temp.c_str(), L"wb");
     if (!f) return false;
     std::string mic, spk;
     { std::lock_guard<std::mutex> lk(g.devMx); mic = clip::narrow(g.micId); spk = clip::narrow(g.spkId); }
-    fprintf(f, "# OctopusEAX settings\n");
+    fprintf(f, "# ArmouryEAX settings\n");
     fprintf(f, "mic=%s\nspk=%s\n", mic.c_str(), spk.c_str());
     fprintf(f, "preset=%d\namount=%d\nmic_level=%d\n", g.preset.load(), g.amount.load(), g.micLevel.load());
     fprintf(f, "effects=%d\necho_on=%d\nmask_on=%d\nmonitor=%d\nwide=%d\nraw=%d\ncmss=%d\ncard_mic=%d\n", g.enabled.load() ? 1 : 0, g.echoOn.load(), g.changeOn.load(), g.monitor.load() ? 1 : 0,
@@ -5921,7 +5921,7 @@ static std::wstring dataDir() {
         wchar_t app[MAX_PATH] = {0};
         const DWORD n = GetEnvironmentVariableW(L"APPDATA", app, MAX_PATH);
         if (!n || n >= MAX_PATH) return exeFolder();
-        const std::wstring mine = std::wstring(app) + L"\\OctopusEAX";
+        const std::wstring mine = std::wstring(app) + L"\\ArmouryEAX";
         CreateDirectoryW(mine.c_str(), nullptr);
         return mine;
     }();
@@ -5979,7 +5979,7 @@ static std::wstring runFolder() {
 }
 static bool programFile(const wchar_t* name) {
     const size_t n = wcslen(name);
-    return n > 4 && _wcsicmp(name + n - 4, L".exe") == 0 && (_wcsnicmp(name, L"OctopusEAX", 10) == 0 || _wcsnicmp(name, L"MasonEAX", 8) == 0);
+    return n > 4 && _wcsicmp(name + n - 4, L".exe") == 0 && (_wcsnicmp(name, L"ArmouryEAX", 10) == 0 || _wcsnicmp(name, L"MasonEAX", 8) == 0);
 }
 static bool setupFile(const std::wstring& path) {
     FILE* f = _wfopen(path.c_str(), L"rb");
@@ -5987,7 +5987,7 @@ static bool setupFile(const std::wstring& path) {
     char head[24] = {};
     const size_t got = fread(head, 1, sizeof head - 1, f);
     fclose(f);
-    return got >= 19 && (strncmp(head, "# OctopusEAX settings", 21) == 0 || strncmp(head, "# MasonEAX settings", 19) == 0);
+    return got >= 19 && (strncmp(head, "# ArmouryEAX settings", 21) == 0 || strncmp(head, "# MasonEAX settings", 19) == 0);
 }
 static std::vector<std::wstring> setupSearchRoots() {
     std::vector<std::wstring> roots;
@@ -6165,7 +6165,7 @@ static LRESULT CALLBACK promptProc(HWND h, UINT m, WPARAM w, LPARAM l) {
 static std::wstring askSetupName(HWND owner, const std::wstring& initial) {
     RECT o; GetWindowRect(owner, &o);
     const int W = PR_W, H = PR_H;
-    HWND h = CreateWindowExW(WS_EX_TOOLWINDOW, L"OctopusPrompt", L"OctopusEAX", WS_POPUP,
+    HWND h = CreateWindowExW(WS_EX_TOOLWINDOW, L"ArmouryPrompt", L"ArmouryEAX", WS_POPUP,
                              (o.left + o.right - sc(W)) / 2, (o.top + o.bottom - sc(H)) / 2, sc(W), sc(H),
                              owner, nullptr, nullptr, nullptr);
     if (!h) return L"";
@@ -6367,7 +6367,7 @@ static bool pickColour(HWND owner, COLORREF& c) {
     colDragSv = colDragHue = false;
     RECT o; GetWindowRect(owner, &o);
     const int W = CP_W, H = CP_H;
-    HWND h = CreateWindowExW(WS_EX_TOOLWINDOW, L"OctopusColor", L"Color", WS_POPUP,
+    HWND h = CreateWindowExW(WS_EX_TOOLWINDOW, L"ArmouryColor", L"Color", WS_POPUP,
                              (o.left + o.right - sc(W)) / 2, (o.top + o.bottom - sc(H)) / 2, sc(W), sc(H),
                              owner, nullptr, nullptr, nullptr);
     if (!h) { colPickResult = -1; return false; }
@@ -6415,7 +6415,7 @@ struct BehaviourOption {
 };
 static const BehaviourOption BEHAVIOUR[4] = {
     {&R_BH_ANIM, &uiAnim, ICO_WAND, L"Animations", L"Windows fade in and out, and sliders glide"},
-    {&R_BH_TOP, &uiTop, ICO_WINDOW, L"Always on top", L"Keeps OctopusEAX above games and other windows"},
+    {&R_BH_TOP, &uiTop, ICO_WINDOW, L"Always on top", L"Keeps ArmouryEAX above games and other windows"},
     {&R_BH_PLACE, &uiPlace, ICO_ROOM, L"Remember where the window was", L"Opens where you last left it"},
     {&R_BH_HINTS, &uiHints, ICO_NOTE, L"Show hints", L"Explains each control when the mouse rests on it"},
 };
@@ -6995,7 +6995,7 @@ static void pickLook(HWND owner) {
     keyNote.clear();
     RECT o;
     GetWindowRect(owner, &o);
-    HWND h = CreateWindowExW(WS_EX_TOOLWINDOW, L"OctopusLook", L"Look", WS_POPUP,
+    HWND h = CreateWindowExW(WS_EX_TOOLWINDOW, L"ArmouryLook", L"Look", WS_POPUP,
                              (o.left + o.right - sc(LK_W)) / 2, (o.top + o.bottom - sc(LK_H)) / 2, sc(LK_W), sc(LK_H),
                              owner, nullptr, nullptr, nullptr);
     if (!h) return;
@@ -7430,7 +7430,7 @@ static void openToneBox(HWND owner) {
     }
     RECT o;
     GetWindowRect(owner, &o);
-    hTone = CreateWindowExW(WS_EX_TOOLWINDOW, L"OctopusTone", L"Tone", WS_POPUP | WS_CLIPCHILDREN,
+    hTone = CreateWindowExW(WS_EX_TOOLWINDOW, L"ArmouryTone", L"Tone", WS_POPUP | WS_CLIPCHILDREN,
                             (o.left + o.right - sc(TONE_W)) / 2, (o.top + o.bottom - sc(TONE_H)) / 2, sc(TONE_W), sc(TONE_H),
                             owner, nullptr, nullptr, nullptr);
     if (!hTone) return;
@@ -7447,14 +7447,14 @@ static const RECT R_AB_CLOSE = {AB_W - 34, 5, AB_W - 8, 29};
 static RECT aboutOk(const RECT& rc) { return {24, rc.bottom - 50, 100, rc.bottom - 24}; }
 
 static void paintAbout(HDC dc, const RECT& rc) {
-    boxTitle(dc, rc, L"OctopusEAX", R_AB_CLOSE, aboutHot == 3);
+    boxTitle(dc, rc, L"ArmouryEAX", R_AB_CLOSE, aboutHot == 3);
     panel(dc, RECT{12, 46, rc.right - 12, rc.bottom - 12}, C_PANEL, C_EDGE);
     if (artBmp && artH > 0) {
         const int ah = 210, aw = artW * ah / artH, ax = rc.right - 36 - aw, ay = 58;
         drawGlow(dc, ax + aw / 2.0f, ay + ah / 2.0f, aw * 0.9f, ah * 0.62f, C_GOLD, 56);
         drawBitmapAlpha(dc, artBmp, ax, ay, aw, ah);
     }
-    label(dc, 24, 58, L"Contributes on OctopusEAX :", C_GOLD, fntBold);
+    label(dc, 24, 58, L"Contributes on ArmouryEAX :", C_GOLD, fntBold);
     {
         const wchar_t* name = L"ABOLHB";
         const COLORREF ink = aboutHot == 2 ? C_GOLD : C_TEXT;
@@ -7546,7 +7546,7 @@ static void showAbout(HWND owner) {
     SetRectEmpty(&aboutLink);
     RECT o; GetWindowRect(owner, &o);
     const int W = AB_W, H = AB_H;
-    HWND h = CreateWindowExW(WS_EX_TOOLWINDOW, L"OctopusAbout", L"OctopusEAX", WS_POPUP,
+    HWND h = CreateWindowExW(WS_EX_TOOLWINDOW, L"ArmouryAbout", L"ArmouryEAX", WS_POPUP,
                              (o.left + o.right - sc(W)) / 2, (o.top + o.bottom - sc(H)) / 2, sc(W), sc(H),
                              owner, nullptr, nullptr, nullptr);
     if (!h) { aboutResult = -1; return; }
@@ -7615,7 +7615,7 @@ static const int HOTKEY_APP = HOTKEY_BASE + 0x40, HOTKEY_PROBE = HOTKEY_BASE + 0
 static const int BOARD_PADS_Y = 46, BOARD_GRID_Y = 78, BOARD_SOUNDS_Y = 266;
 static const double BOARD_MOST_SEC = 30.0;
 static const UINT WM_BOARD_READY = WM_APP + 31;
-static const wchar_t* BOARD_KEY = L"Software\\OctopusEAX\\Soundboard";
+static const wchar_t* BOARD_KEY = L"Software\\ArmouryEAX\\Soundboard";
 static const RECT RB_CLOSE = {BOARD_W - 34, 5, BOARD_W - 8, 29};
 static const RECT RB_LIST = {24, BOARD_SOUNDS_Y + 30, 360, BOARD_SOUNDS_Y + 30 + BOARD_ROWS * BOARD_ROW_H};
 static const RECT RB_ADD = {372, RB_LIST.top, BOARD_W - 24, RB_LIST.top + 24};
@@ -9164,7 +9164,7 @@ static void trimPad(HWND owner, int pad) {
     trim = TrimState{};
     trim.pad = pad;
     trim.path = boardPads[pad].path;
-    HWND h = CreateWindowExW(WS_EX_TOOLWINDOW, L"OctopusTrim", L"Trim pad", WS_POPUP | WS_CLIPCHILDREN,
+    HWND h = CreateWindowExW(WS_EX_TOOLWINDOW, L"ArmouryTrim", L"Trim pad", WS_POPUP | WS_CLIPCHILDREN,
                              (o.left + o.right - sc(TRIM_W)) / 2, (o.top + o.bottom - sc(TRIM_H)) / 2, sc(TRIM_W), sc(TRIM_H),
                              owner, nullptr, nullptr, nullptr);
     if (!h) return;
@@ -9515,7 +9515,7 @@ static void openBoard(HWND owner) {
     }
     RECT o;
     GetWindowRect(owner, &o);
-    hBoard = CreateWindowExW(WS_EX_TOOLWINDOW, L"OctopusBoard", L"Soundboard", WS_POPUP | WS_CLIPCHILDREN,
+    hBoard = CreateWindowExW(WS_EX_TOOLWINDOW, L"ArmouryBoard", L"Soundboard", WS_POPUP | WS_CLIPCHILDREN,
                              (o.left + o.right - sc(BOARD_W)) / 2, (o.top + o.bottom - sc(BOARD_H)) / 2, sc(BOARD_W), sc(BOARD_H),
                              owner, nullptr, nullptr, nullptr);
     if (!hBoard) return;
@@ -10300,7 +10300,7 @@ static std::wstring clipsFolder() {
     if (!clipsDir.empty()) return clipsDir;
     PWSTR music = nullptr;
     std::wstring dir;
-    if (SUCCEEDED(SHGetKnownFolderPath(FOLDERID_Music, 0, nullptr, &music))) dir = std::wstring(music) + L"\\OctopusEAX";
+    if (SUCCEEDED(SHGetKnownFolderPath(FOLDERID_Music, 0, nullptr, &music))) dir = std::wstring(music) + L"\\ArmouryEAX";
     CoTaskMemFree(music);
     return dir.empty() ? exeFolder() + L"\\Clips" : dir;
 }
@@ -10658,7 +10658,7 @@ static void drawTitleBar(HDC dc, const RECT& rc, bool mainView) {
     SelectObject(dc, opn);
     DeleteObject(gp);
     drawLogo(dc, 10, 0);
-    label(dc, 10 + (logoW ? logoW + 8 : 0), 7, L"OctopusEAX", C_GOLD, fntTitle);
+    label(dc, 10 + (logoW ? logoW + 8 : 0), 7, L"ArmouryEAX", C_GOLD, fntTitle);
     label(dc, 10 + (logoW ? logoW + 8 : 0) + 118 - titleShrink, 12, L"Audio Effects Console", C_DIM, fntUI);
     if (mainView) {
         const bool just = GetTickCount64() - savedAt < 1500;
@@ -10673,7 +10673,7 @@ static void drawTitleBar(HDC dc, const RECT& rc, bool mainView) {
         iconButton(dc, R_SETUP_DEL, ICO_TRASH, nullptr, isHot(R_SETUP_DEL), !curSetup.empty());
     }
     iconButton(dc, R_GEAR, ICO_LOOK, nullptr, isHot(R_GEAR));
-    iconButton(dc, R_MIN, ICO_MIN, nullptr, isHot(R_MIN));
+    iconButton(dc, R_MIN, ICO_REFRESH, nullptr, isHot(R_MIN));
     {
         const double k = hotLevelFor(R_CLOSE, isHot(R_CLOSE));
         const COLORREF red = RGB(200, 58, 72);
@@ -11214,8 +11214,8 @@ static const RECT R_EQ_LEVEL = {EQ_LVX - 22, EQ_FT - 28, EQ_LVX + 22, EQ_FB + 12
 enum HintWhen { HINT_ALWAYS, HINT_MAIN };
 struct Hint { const RECT* r; HintWhen when; const wchar_t* text; };
 static const Hint HINTS[] = {
-    {&R_CLOSE, HINT_ALWAYS, L"Close OctopusEAX."},
-    {&R_MIN, HINT_ALWAYS, L"Minimise to the taskbar."},
+    {&R_CLOSE, HINT_ALWAYS, L"Close ArmouryEAX."},
+    {&R_MIN, HINT_ALWAYS, L"Restart ArmouryEAX."},
     {&R_GEAR, HINT_ALWAYS, L"Settings: colours, background picture, fonts, animations, window options and hotkeys."},
     {&R_TONE, HINT_MAIN, L"Tone of your voice on a square from deep to sharp, and the Vocal settings: strength, Lo, Mid, Hi and Out."},
     {&R_BOARD, HINT_MAIN, L"Soundboard: twelve pads with sounds, and keys that play them from any program."},
@@ -11229,7 +11229,7 @@ static const Hint HINTS[] = {
     {&R_ISO_PREV, HINT_MAIN, L"Isolation mode. Vocal is the voice gate with its Lo, Mid and Hi lift; Gate only shuts the mic between words; Clean, Studio and Broadcast also clean the sound."},
     {&R_ISO_NEXT, HINT_MAIN, L"Isolation mode. Vocal is the voice gate with its Lo, Mid and Hi lift; Gate only shuts the mic between words; Clean, Studio and Broadcast also clean the sound."},
     {&R_ISOLVL, HINT_MAIN, L"How hard the isolation works. Higher cuts more noise and may clip quiet words. With Vocal, 50 is its normal strength and 100 cuts twice as deep; its Lo, Mid, Hi and Out are in the Tone window."},
-    {&R_STARTUP, HINT_MAIN, L"Open OctopusEAX when Windows starts."},
+    {&R_STARTUP, HINT_MAIN, L"Open ArmouryEAX when Windows starts."},
     {&R_SLIDER, HINT_MAIN, L"How much echo. 0 turns it off; above 50 the echo starts to cover the voice."},
     {&R_MIC, HINT_MAIN, L"Your mic volume. 100 is normal; above it the voice is pushed harder."},
     {&R_OPT_FX, HINT_MAIN, L"Master switch for the echo and the voice changes. Off, your mic goes through untouched."},
@@ -11679,7 +11679,7 @@ static void zoomUncover(HWND h) {
 static bool zoomCover(HWND h) {
     RECT wr;
     GetWindowRect(h, &wr);
-    if (!zoomGlide.ghost) zoomGlide.ghost = makeGhost(h, L"OctopusZoom", zoomGhostProc, 0);
+    if (!zoomGlide.ghost) zoomGlide.ghost = makeGhost(h, L"ArmouryZoom", zoomGhostProc, 0);
     const bool shot = zoomGlide.ghost && zoomGlide.shot.make(wr.right - wr.left, wr.bottom - wr.top) &&
                       PrintWindow(h, zoomGlide.shot.dc, PW_RENDERFULLCONTENT);
     if (shot) GdiFlush();
@@ -12312,7 +12312,7 @@ static void ghostRun(HWND owner, const RECT& at, DockImage& img, double ms, int 
         img.drop();
         return;
     }
-    const HWND ghost = makeGhost(owner, L"OctopusDock", DefWindowProcW, WS_EX_TRANSPARENT | (owner ? 0 : WS_EX_TOPMOST));
+    const HWND ghost = makeGhost(owner, L"ArmouryDock", DefWindowProcW, WS_EX_TRANSPARENT | (owner ? 0 : WS_EX_TOPMOST));
     if (!ghost) {
         img.drop();
         return;
@@ -12537,7 +12537,7 @@ static void listScrolled(HWND owner, HWND list, DockImage& before, int fromTop, 
     GdiFlush();
     after.drop();
     before.drop();
-    s.ghost = makeGhost(owner, L"OctopusDock", DefWindowProcW, WS_EX_TRANSPARENT);
+    s.ghost = makeGhost(owner, L"ArmouryDock", DefWindowProcW, WS_EX_TRANSPARENT);
     if (!s.ghost) {
         s.img.drop();
         return;
@@ -12699,7 +12699,17 @@ static LRESULT CALLBACK wndProc(HWND h, UINT m, WPARAM w, LPARAM l) {
             return 0;
         }
         if (PtInRect(&R_CLOSE, p)) { PostMessageW(h, WM_CLOSE, 0, 0); return 0; }
-        if (PtInRect(&R_MIN, p)) { ShowWindow(h, SW_HIDE); return 0; }
+        if (PtInRect(&R_MIN, p)) {
+            settingsFlush();
+            presetTopKeep();
+            wchar_t exe[MAX_PATH];
+            GetModuleFileNameW(nullptr, exe, MAX_PATH);
+            ShellExecuteW(nullptr, L"open", exe, nullptr, nullptr, SW_SHOWNORMAL);
+            DestroyWindow(h);
+            return 0;
+        }
+
+
         if (PtInRect(&R_GEAR, p)) { hotLeave(h); pickLook(h); return 0; }
         if (PtInRect(&rCredit, p)) { hotLeave(h); showAbout(h); return 0; }
         if (cablePanel) {
@@ -13434,23 +13444,11 @@ static LRESULT CALLBACK wndProc(HWND h, UINT m, WPARAM w, LPARAM l) {
         InvalidateRect(h, nullptr, FALSE);
         return 0;
     }
-    case WM_CLOSE:
-        if (zoomDrag) {
-            zoomDone(h);
-            ReleaseCapture();
-        }
-        zoomSettle(h);
-        if (winFx.kind == FX_DOCK || winFx.kind == FX_UNDOCK) {
-            KillTimer(h, FX_TIMER);
-            winFx.kind = FX_NONE;
-            dockDrop();
-            break;
-        }
-        if (uiAnim && IsWindowVisible(h) && !IsIconic(h)) {
-            if (winFx.kind != FX_CLOSE) fxStart(h, FX_CLOSE);
-            return 0;
-        }
-        break;
+ case WM_CLOSE:
+     closeOpenPopups();
+     ShowWindow(h, SW_HIDE);
+     return 0;
+
     case WM_SYSCOMMAND:
         if ((w & 0xFFF0) == SC_MINIMIZE) zoomSettle(h);
         if ((w & 0xFFF0) == SC_MINIMIZE && uiAnim && IsWindowVisible(h) && !IsIconic(h) &&
@@ -13618,10 +13616,10 @@ int WINAPI WinMain(_In_ HINSTANCE hi, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int n
     }
     HANDLE single = nullptr;
     for (int wait = 0;; ++wait) {
-        single = CreateMutexW(nullptr, FALSE, L"Local\\OctopusEAX.Running");
+        single = CreateMutexW(nullptr, FALSE, L"Local\\ArmouryEAX.Running");
         const DWORD err = GetLastError();
         const bool taken = single ? err == ERROR_ALREADY_EXISTS : err == ERROR_ACCESS_DENIED;
-        const HWND other = FindWindowW(L"OctopusEAXWnd", nullptr);
+        const HWND other = FindWindowW(L"ArmouryEAXWnd", nullptr);
         if (other) {
             if (IsIconic(other)) ShowWindow(other, SW_RESTORE);
             ShowWindow(other, SW_SHOW);
@@ -13654,7 +13652,7 @@ int WINAPI WinMain(_In_ HINSTANCE hi, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int n
         uiScale = fitScale(zoomScale(), workAreaOf(primary));
     }
     makeFonts();
-    gApp.hijack.memory.key = L"Software\\OctopusEAX\\Parked";
+    gApp.hijack.memory.key = L"Software\\ArmouryEAX\\Parked";
     applyLook();
     buildBackground();
     startupOn = startupIsOn();
@@ -13666,21 +13664,21 @@ int WINAPI WinMain(_In_ HINSTANCE hi, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int n
     wc.style = CS_DBLCLKS;
     wc.lpfnWndProc = scaledProc<wndProc>;
     wc.hInstance = hi;
-    wc.lpszClassName = L"OctopusEAXWnd";
+    wc.lpszClassName = L"ArmouryEAXWnd";
     {
-        WNDCLASSW pc{}; pc.lpfnWndProc = scaledProc<promptProc>; pc.hInstance = hi; pc.lpszClassName = L"OctopusPrompt";
+        WNDCLASSW pc{}; pc.lpfnWndProc = scaledProc<promptProc>; pc.hInstance = hi; pc.lpszClassName = L"ArmouryPrompt";
         pc.hCursor = LoadCursor(nullptr, IDC_ARROW); RegisterClassW(&pc);
-        WNDCLASSW cc{}; cc.lpfnWndProc = scaledProc<colorProc>; cc.hInstance = hi; cc.lpszClassName = L"OctopusColor";
+        WNDCLASSW cc{}; cc.lpfnWndProc = scaledProc<colorProc>; cc.hInstance = hi; cc.lpszClassName = L"ArmouryColor";
         cc.hCursor = LoadCursor(nullptr, IDC_ARROW); RegisterClassW(&cc);
-        WNDCLASSW lk{}; lk.style = CS_DBLCLKS; lk.lpfnWndProc = scaledProc<lookProc>; lk.hInstance = hi; lk.lpszClassName = L"OctopusLook";
+        WNDCLASSW lk{}; lk.style = CS_DBLCLKS; lk.lpfnWndProc = scaledProc<lookProc>; lk.hInstance = hi; lk.lpszClassName = L"ArmouryLook";
         lk.hCursor = LoadCursor(nullptr, IDC_ARROW); RegisterClassW(&lk);
-        WNDCLASSW ab{}; ab.lpfnWndProc = scaledProc<aboutProc>; ab.hInstance = hi; ab.lpszClassName = L"OctopusAbout";
+        WNDCLASSW ab{}; ab.lpfnWndProc = scaledProc<aboutProc>; ab.hInstance = hi; ab.lpszClassName = L"ArmouryAbout";
         ab.hCursor = LoadCursor(nullptr, IDC_ARROW); RegisterClassW(&ab);
-        WNDCLASSW tn{}; tn.style = CS_DBLCLKS; tn.lpfnWndProc = scaledProc<toneProc>; tn.hInstance = hi; tn.lpszClassName = L"OctopusTone";
+        WNDCLASSW tn{}; tn.style = CS_DBLCLKS; tn.lpfnWndProc = scaledProc<toneProc>; tn.hInstance = hi; tn.lpszClassName = L"ArmouryTone";
         tn.hCursor = LoadCursor(nullptr, IDC_ARROW); RegisterClassW(&tn);
-        WNDCLASSW bd{}; bd.style = CS_DBLCLKS; bd.lpfnWndProc = scaledProc<boardProc>; bd.hInstance = hi; bd.lpszClassName = L"OctopusBoard";
+        WNDCLASSW bd{}; bd.style = CS_DBLCLKS; bd.lpfnWndProc = scaledProc<boardProc>; bd.hInstance = hi; bd.lpszClassName = L"ArmouryBoard";
         bd.hCursor = LoadCursor(nullptr, IDC_ARROW); RegisterClassW(&bd);
-        WNDCLASSW tr{}; tr.lpfnWndProc = scaledProc<trimProc>; tr.hInstance = hi; tr.lpszClassName = L"OctopusTrim";
+        WNDCLASSW tr{}; tr.lpfnWndProc = scaledProc<trimProc>; tr.hInstance = hi; tr.lpszClassName = L"ArmouryTrim";
         tr.hCursor = LoadCursor(nullptr, IDC_ARROW); RegisterClassW(&tr);
     }
     wc.hCursor = LoadCursor(nullptr, IDC_ARROW);
@@ -13693,7 +13691,7 @@ int WINAPI WinMain(_In_ HINSTANCE hi, _In_opt_ HINSTANCE, _In_ LPSTR, _In_ int n
     int sy = wa.top + (wa.bottom - wa.top - sc(WIN_H)) / 2;
     if (sx < wa.left) sx = wa.left;
     if (sy < wa.top) sy = wa.top;
-    HWND hwnd = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_LAYERED, L"OctopusEAXWnd", L"OctopusEAX",
+    HWND hwnd = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_LAYERED, L"ArmouryEAXWnd", L"ArmouryEAX",
                                 WS_POPUP | WS_CLIPCHILDREN, sx, sy, sc(WIN_W), sc(WIN_H),
                                 nullptr, nullptr, hi, nullptr);
     hwndMain = hwnd;
