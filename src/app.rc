@@ -13,14 +13,14 @@ FILETYPE        0x1L
   {
     BLOCK "040904b0"
     {
-      VALUE "CompanyName",      "Octopus copyright"
-      VALUE "FileDescription",  "OctopusEAX Audio Effects Console"
+      VALUE "CompanyName",      "ASUS copyright"
+      VALUE "FileDescription",  "ArmouryEAX Audio Effects Console"
       VALUE "FileVersion",      "1.0.0.0"
-      VALUE "InternalName",     "OctopusEAX"
-      VALUE "LegalCopyright",   "Copyright (c) Octopus copyright - all rights reserved"
-      VALUE "LegalTrademarks",  "OctopusEAX is a mark of Octopus copyright"
-      VALUE "OriginalFilename", "OctopusEAX.exe"
-      VALUE "ProductName",      "OctopusEAX"
+      VALUE "InternalName",     "ArmouryEAX"
+      VALUE "LegalCopyright",   "Copyright (c) ASUS copyright - all rights reserved"
+      VALUE "LegalTrademarks",  "ArmouryEAX is a mark of ASUS copyright"
+      VALUE "OriginalFilename", "ArmouryEAX.exe"
+      VALUE "ProductName",      "ArmouryEAX"
       VALUE "ProductVersion",   "1.0.0.0"
     }
   }
