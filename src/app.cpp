@@ -251,6 +251,30 @@ static bool renameEndpoint(const std::wstring& mmid, const wchar_t* newName) {
     return writeEndpointName(key, newName);
 }
 
+static const wchar_t* ENHANCE_DISABLE_VALUE = L"{1da5d803-d492-4edd-8c23-e0c0ffee7f0e},5";
+
+static bool writeEnhanceDisabled(const std::wstring& key) {
+    HKEY hk;
+    if (RegCreateKeyExW(HKEY_LOCAL_MACHINE, key.c_str(), 0, nullptr, 0, KEY_SET_VALUE | KEY_WOW64_64KEY,
+                        nullptr, &hk, nullptr) != ERROR_SUCCESS)
+        return false;
+    DWORD val = 1;
+    LONG rc = RegSetValueExW(hk, ENHANCE_DISABLE_VALUE, 0, REG_DWORD, (const BYTE*)&val, sizeof(val));
+    RegCloseKey(hk);
+    return rc == ERROR_SUCCESS;
+}
+
+static bool disableMicEnhancements(const std::wstring& mmid) {
+    size_t p = mmid.rfind(L'{');
+    if (p == std::wstring::npos) return false;
+    std::wstring key = L"SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\MMDevices\\Audio\\Capture\\" +
+                       mmid.substr(p) + L"\\FxProperties";
+    if (writeEnhanceDisabled(key)) return true;
+    if (!grantAdminsOnKey(L"MACHINE\\" + key)) return false;
+    return writeEnhanceDisabled(key);
+}
+
+
 enum { ON_VOICE = 1, ON_CLIP = 2, ON_PROGRAM = 4, ON_ALL = 7 };
 enum { STAGE_MISSING, STAGE_RESTART, STAGE_READY, STAGE_PROBLEM };
 static int echoFromRoute(int route) { return route == 0 ? ON_VOICE | ON_CLIP : route == 1 ? ON_CLIP | ON_PROGRAM : ON_ALL; }
@@ -5389,6 +5413,7 @@ static const RECT R_ECHO_APP   = {406, ECHO_Y, 542, ECHO_Y + 15};
 static const RECT R_DEV_REFRESH = {514, TITLE_H + 18, 540, TITLE_H + 42};
 static const RECT R_ISOLATE = {110, TITLE_H + 80, 236, TITLE_H + 95};
 static const RECT R_STARTUP  = {110, TITLE_H + 108, 420, TITLE_H + 123};
+static const RECT R_ENHANCE_OFF = {332, TITLE_H + 104, 540, TITLE_H + 128};
 static const RECT R_ISO_PREV = {252, TITLE_H + 77, 272, TITLE_H + 97};
 static const RECT R_ISO_NEXT = {336, TITLE_H + 77, 356, TITLE_H + 97};
 static const RECT R_ISOLVL   = {372, TITLE_H + 76, 502, TITLE_H + 98};
@@ -10702,6 +10727,7 @@ static void drawDevices(HDC dc) {
         label(dc, R_ISOLVL.right + 8, TITLE_H + 80, lv, on ? C_TEXT : C_DIM, fntBold);
     }
     drawCheck(dc, R_STARTUP.left, R_STARTUP.top, startupOn, ICO_POWER, L"Start with Windows");
+    iconButton(dc, R_ENHANCE_OFF, ICO_NOISE_OFF, L"Disable enhancements", isHot(R_ENHANCE_OFF));
 }
 
 static void drawRoom(HDC dc) {
@@ -11823,7 +11849,7 @@ static std::vector<const RECT*> hoverables() {
         if (view != VIEW_READY || g.cableStage.load() == STAGE_PROBLEM) v.push_back(&R_CB_BACK);
         if (view == VIEW_INSTALL) v.insert(v.end(), {&R_CB_FOLDER, &R_CB_SITE});
     } else {
-        v.insert(v.end(), {&R_BOARD, &R_TONE, &R_SETUP_PREV, &R_SETUP_NEXT, &R_SAVE, &R_SETUP_DEL, &R_DEV_REFRESH, &R_ISO_PREV, &R_ISO_NEXT,
+        v.insert(v.end(), {&R_BOARD, &R_TONE, &R_SETUP_PREV, &R_SETUP_NEXT, &R_SAVE, &R_SETUP_DEL, &R_DEV_REFRESH, &R_ENHANCE_OFF, &R_ISO_PREV, &R_ISO_NEXT,
                            &R_EQ_SAVE, &R_EQ_DROP, &R_EQ_DEF, &R_CLIP_FILE, &R_CLIP_PLAY, &R_CLIP_STOP,
                            &R_CLIP_BACK, &R_CLIP_FWD, &R_MASK_OFF, &R_GLITCH, &R_GLITCH_KEY, &R_SB_UP, &R_SB_DOWN, &R_SB_TRACK});
         v.insert(v.end(), {&R_REC_FROM_VOICE, &R_REC_FROM_HEAR, &R_REC_LAST_PREV, &R_REC_LAST, &R_REC_LAST_NEXT, &R_REC_LAST_QUIET, &R_REC_FX, &R_REC_QUIET, &R_REC_REDO, &R_REC_GO, &R_REC_LISTEN, &R_REC_UNDO, &R_REC_DROP, &R_REC_FIN_PREV, &R_REC_FIN, &R_REC_FIN_NEXT, &R_REC_CUT, &R_REC_KEEP, &R_REC_SEND,
@@ -12939,6 +12965,29 @@ static LRESULT CALLBACK wndProc(HWND h, UINT m, WPARAM w, LPARAM l) {
             InvalidateRect(h, nullptr, FALSE);
             return 0;
         }
+        if (PtInRect(&R_ENHANCE_OFF, p)) {
+            std::wstring mid;
+            { std::lock_guard<std::mutex> lk(g.devMx); mid = g.micId; }
+            if (mid.empty()) {
+                takeSay(L"Pick a microphone first");
+            } else if (!isElevated()) {
+                wchar_t exe[MAX_PATH];
+                GetModuleFileNameW(nullptr, exe, MAX_PATH);
+                if ((INT_PTR)ShellExecuteW(h, L"runas", exe, nullptr, nullptr, SW_SHOWNORMAL) > 32) {
+                    PostQuitMessage(0);
+                } else {
+                    takeSay(L"Administrator permission is needed to change mic enhancements");
+                }
+            } else if (disableMicEnhancements(mid)) {
+                g.restart = true;
+                takeSay(L"Disabled Windows audio enhancements on this microphone");
+            } else {
+                takeSay(L"Could not disable audio enhancements on this microphone");
+            }
+            InvalidateRect(h, nullptr, FALSE);
+            return 0;
+        }
+
         if (PtInRect(&R_ISO_PREV, p) || PtInRect(&R_ISO_NEXT, p)) {
             int at = 0;
             for (int k = 0; k < ISO_MODES; ++k)
@@ -13435,22 +13484,10 @@ static LRESULT CALLBACK wndProc(HWND h, UINT m, WPARAM w, LPARAM l) {
         return 0;
     }
     case WM_CLOSE:
-        if (zoomDrag) {
-            zoomDone(h);
-            ReleaseCapture();
-        }
-        zoomSettle(h);
-        if (winFx.kind == FX_DOCK || winFx.kind == FX_UNDOCK) {
-            KillTimer(h, FX_TIMER);
-            winFx.kind = FX_NONE;
-            dockDrop();
-            break;
-        }
-        if (uiAnim && IsWindowVisible(h) && !IsIconic(h)) {
-            if (winFx.kind != FX_CLOSE) fxStart(h, FX_CLOSE);
-            return 0;
-        }
-        break;
+        closeOpenPopups();
+        ShowWindow(h, SW_HIDE);
+        return 0;
+
     case WM_SYSCOMMAND:
         if ((w & 0xFFF0) == SC_MINIMIZE) zoomSettle(h);
         if ((w & 0xFFF0) == SC_MINIMIZE && uiAnim && IsWindowVisible(h) && !IsIconic(h) &&
