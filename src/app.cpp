@@ -4954,6 +4954,7 @@ static const RECT R_CLIP_POS  = {CX + 96,  CLIP_Y + 50, CX + 276, CLIP_Y + 72};
 static const RECT R_CLIP_LOOP = {CX + 372, CLIP_Y + 53, CX + 432, CLIP_Y + 69};
 static const RECT R_CLIP_BACK = {CX + 438, CLIP_Y + 50, CX + 488, CLIP_Y + 72};
 static const RECT R_CLIP_FWD  = {CX + 492, CLIP_Y + 50, CX + 542, CLIP_Y + 72};
+static const RECT R_CLIP_VOL  = {CX + 96,  CLIP_Y + 86, CX + 300, CLIP_Y + 108};
 static const RECT R_CLIP_HEAR = {CX + 358, CLIP_Y + 82, CX + 508, CLIP_Y + 97};
 static const RECT R_CLIP_MIC  = {CX + 358, CLIP_Y + 104, CX + 542, CLIP_Y + 119};
 static const RECT R_CLIP_SPEED = {CX + 96, CLIP_Y + 122, CX + 262, CLIP_Y + 144};
