@@ -4953,7 +4953,9 @@ static const RECT R_CLIP_POS  = {CX + 96,  CLIP_Y + 50, CX + 300, CLIP_Y + 72};
 static const RECT R_CLIP_BACK = {CX + 418, CLIP_Y + 50, CX + 476, CLIP_Y + 72};
 static const RECT R_CLIP_FWD  = {CX + 484, CLIP_Y + 50, CX + 542, CLIP_Y + 72};
 static const RECT R_CLIP_VOL  = {CX + 96,  CLIP_Y + 86, CX + 300, CLIP_Y + 108};
+static bool clipLoop = false;
 static const RECT R_CLIP_HEAR = {CX + 358, CLIP_Y + 82, CX + 508, CLIP_Y + 97};
+static const RECT R_CLIP_LOOP = {CX + 384, CLIP_Y + 50, CX + 410, CLIP_Y + 72};
 static const RECT R_CLIP_MIC  = {CX + 358, CLIP_Y + 104, CX + 542, CLIP_Y + 119};
 static const RECT R_CLIP_SPEED = {CX + 96, CLIP_Y + 122, CX + 262, CLIP_Y + 144};
 static const RECT R_CLIP_KEEP  = {CX + 318, CLIP_Y + 126, CX + 420, CLIP_Y + 141};
@@ -5318,6 +5320,7 @@ static void drawEqPanel(HDC dc) {
         wchar_t cv[16]; swprintf_s(cv, 16, L"%d", g.clipGain.load());
         label(dc, R_CLIP_VOL.right + 10, CLIP_Y + 89, cv, C_TEXT, fntBold);
         drawCheck(dc, R_CLIP_HEAR.left, R_CLIP_HEAR.top, g.clipHear.load(), ICO_HEADPHONES, L"Hear it myself");
+        iconButton(dc, R_CLIP_LOOP, ICO_LOOP, nullptr, isHot(R_CLIP_LOOP), true, clipLoop);
         drawCheck(dc, R_CLIP_MIC.left,  R_CLIP_MIC.top,  g.clipToMic.load(), ICO_SEND, L"Send to the mic");
         {
             const int sp = g.clipSpeed.load(), rate = clipRate();
@@ -7455,28 +7458,7 @@ static void paintAbout(HDC dc, const RECT& rc) {
         drawBitmapAlpha(dc, artBmp, ax, ay, aw, ah);
     }
     label(dc, 24, 58, L"Contributes on ArmouryEAX :", C_GOLD, fntBold);
-    {
-        const wchar_t* name = L"ABOLHB";
-        const COLORREF ink = aboutHot == 2 ? C_GOLD : C_TEXT;
-        label(dc, 24, 82, name, ink, fntBold);
-        SIZE sz{};
-        HGDIOBJ of = SelectObject(dc, fntBold);
-        GetTextExtentPoint32W(dc, name, (int)wcslen(name), &sz);
-        SelectObject(dc, of);
-        aboutLink = {22, 80, 26 + sz.cx, 84 + sz.cy};
-        if (aboutHot == 2) {
-            HPEN pen = linePen(C_GOLD);
-            HGDIOBJ op = SelectObject(dc, pen);
-            MoveToEx(dc, 24, 82 + sz.cy, nullptr);
-            LineTo(dc, 24 + sz.cx, 82 + sz.cy);
-            SelectObject(dc, op);
-            DeleteObject(pen);
-        }
-    }
-    label(dc, 24, 102, L"MMLo7", C_TEXT, fntBold);
-    label(dc, 24, 138, L"Special thanks to :", C_GOLD, fntBold);
-    label(dc, 24, 162, L"FREEMASONRY", C_TEXT, fntBold);
-    label(dc, 24, 182, L"SALEMLY", C_TEXT, fntBold);
+    label(dc, 24, 84, L"IVAN", C_TEXT, fntBold);
     primaryButton(dc, aboutOk(rc), ICO_NONE, L"OK", aboutHot == 1);
     boxEdge(dc);
 }
@@ -7501,7 +7483,7 @@ static LRESULT CALLBACK aboutProc(HWND h, UINT m, WPARAM w, LPARAM l) {
         RECT dev;
         GetClientRect(h, &dev);
         const RECT done = aboutOk(designRect(dev.right, dev.bottom));
-        const int hot = PtInRect(&done, p) ? 1 : (PtInRect(&aboutLink, p) ? 2 : (PtInRect(&R_AB_CLOSE, p) ? 3 : 0));
+        const int hot = PtInRect(&done, p) ? 1 : (PtInRect(&R_AB_CLOSE, p) ? 3 : 0);
         if (hot != aboutHot) {
             aboutHot = hot;
             InvalidateRect(h, nullptr, FALSE);
@@ -7516,7 +7498,7 @@ static LRESULT CALLBACK aboutProc(HWND h, UINT m, WPARAM w, LPARAM l) {
         }
         return 0;
     case WM_SETCURSOR:
-        if (LOWORD(l) == HTCLIENT && (aboutHot == 1 || aboutHot == 2)) {
+        if (LOWORD(l) == HTCLIENT && aboutHot == 1) {
             SetCursor(LoadCursorW(nullptr, MAKEINTRESOURCEW(32649)));
             return TRUE;
         }
@@ -7527,7 +7509,6 @@ static LRESULT CALLBACK aboutProc(HWND h, UINT m, WPARAM w, LPARAM l) {
         GetClientRect(h, &dev);
         const RECT done = aboutOk(designRect(dev.right, dev.bottom));
         if (PtInRect(&done, p) || PtInRect(&R_AB_CLOSE, p)) aboutResult = 1;
-        else if (PtInRect(&aboutLink, p)) ShellExecuteW(nullptr, L"open", ABOLHB_SITE, nullptr, nullptr, SW_SHOWNORMAL);
         else if (p.y < TITLE_H) { ReleaseCapture(); SendMessageW(h, WM_NCLBUTTONDOWN, HTCAPTION, 0); }
         return 0;
     }
@@ -10743,7 +10724,7 @@ static void drawRoom(HDC dc) {
     drawCheck(dc, 332, 340, g.enabled.load(), ICO_WAND, L"Enable audio effects");
     drawCheck(dc, 332, 360, g.monitor.load(), ICO_HEADPHONES, L"Hear myself");
     drawCheck(dc, 332, 380, g.wide.load(), ICO_WIDE, L"Wide echo in headphones");
-    drawCheck(dc, 332, 400, g.rawMic.load(), ICO_MIC, L"Raw mic (no auto gain)");
+    drawCheck(dc, 332, 400, g.rawMic.load(), ICO_MIC, L"Raw mic");
     drawCheck(dc, 332, 420, g.cmss.load(), ICO_CUBE, L"CMSS 3D");
     {
         HPEN sp2 = linePen(C_EDGE);
@@ -11254,6 +11235,7 @@ static const Hint HINTS[] = {
     {&R_CLIP_FWD, HINT_MAIN, L"Forward 10 seconds."},
     {&R_CLIP_VOL, HINT_MAIN, L"Sound clip volume. 100 is normal."},
     {&R_CLIP_HEAR, HINT_MAIN, L"Hear the sound in your headphones too."},
+    {&R_CLIP_LOOP, HINT_MAIN, L"Repeat the sound clip when it finishes."},
     {&R_CLIP_MIC, HINT_MAIN, L"Send the sound to the mic so others hear it."},
     {&R_CLIP_SPEED, HINT_MAIN, L"Play the sound faster or slower."},
     {&R_CLIP_KEEP, HINT_MAIN, L"Keep the pitch when the speed changes."},
@@ -11825,7 +11807,7 @@ static std::vector<const RECT*> hoverables() {
     } else {
         v.insert(v.end(), {&R_BOARD, &R_TONE, &R_SETUP_PREV, &R_SETUP_NEXT, &R_SAVE, &R_SETUP_DEL, &R_DEV_REFRESH, &R_ISO_PREV, &R_ISO_NEXT,
                            &R_EQ_SAVE, &R_EQ_DROP, &R_EQ_DEF, &R_CLIP_FILE, &R_CLIP_PLAY, &R_CLIP_STOP,
-                           &R_CLIP_BACK, &R_CLIP_FWD, &R_MASK_OFF, &R_GLITCH, &R_GLITCH_KEY, &R_SB_UP, &R_SB_DOWN, &R_SB_TRACK});
+                           &R_CLIP_BACK, &R_CLIP_FWD, &R_CLIP_LOOP, &R_MASK_OFF, &R_GLITCH, &R_GLITCH_KEY, &R_SB_UP, &R_SB_DOWN, &R_SB_TRACK});
         v.insert(v.end(), {&R_REC_FROM_VOICE, &R_REC_FROM_HEAR, &R_REC_LAST_PREV, &R_REC_LAST, &R_REC_LAST_NEXT, &R_REC_LAST_QUIET, &R_REC_FX, &R_REC_QUIET, &R_REC_REDO, &R_REC_GO, &R_REC_LISTEN, &R_REC_UNDO, &R_REC_DROP, &R_REC_FIN_PREV, &R_REC_FIN, &R_REC_FIN_NEXT, &R_REC_CUT, &R_REC_KEEP, &R_REC_SEND,
                            &R_REC_SAVE, &R_REC_FOUT_PREV, &R_REC_FOUT, &R_REC_FOUT_NEXT});
     }
@@ -12863,6 +12845,7 @@ static LRESULT CALLBACK wndProc(HWND h, UINT m, WPARAM w, LPARAM l) {
         }
         RECT grabApp = {R_APP_VOL.left - 8, R_APP_VOL.top - 10, R_APP_VOL.right + 8, R_APP_VOL.bottom + 10};
         if (PtInRect(&grabApp, p)) { dragApp = true; SetCapture(h); setAppFromX(h, p.x); return 0; }
+        if (PtInRect(&R_CLIP_LOOP, p)) { clipLoop = !clipLoop; InvalidateRect(h, nullptr, FALSE); return 0; }
         if (PtInRect(&R_CLIP_HEAR, p)) {
             g.clipHear = !g.clipHear.load();
             g.restart = true;
@@ -13399,6 +13382,11 @@ static LRESULT CALLBACK wndProc(HWND h, UINT m, WPARAM w, LPARAM l) {
             if (devSpinAt) invalidateDesign(h, R_DEV_REFRESH);
             meterTick();
             takeTick(h);
+            if (clipLoop && gClip.state.load() == clip::DONE) {
+             wchar_t u[2048] = L"";
+             GetWindowTextW(hClipUrl, u, 2048);
+             if (u[0]) gClip.start(u);
+         }
             const RECT fadeIn = hotIn.r, fadeOut = hotOut.r, pressed = hotPress.r;
             if (hotFadeStep(16.0)) { invalidateDesign(h, fadeIn); invalidateDesign(h, fadeOut); invalidateDesign(h, pressed); }
             if (!cablePanel && presetBarStep(16.0)) invalidateDesign(h, R_SB_ALL);
